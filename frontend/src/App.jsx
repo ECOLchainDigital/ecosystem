@@ -15,6 +15,33 @@ export default function App() {
   const [data, setData] = useState(null);
   const [apiOk, setApiOk] = useState(false);
   const [error, setError] = useState('');
+  const [adminName, setAdminName] = useState('São Paulo');
+  const [adminResults, setAdminResults] = useState(null);
+  const [gadmId, setGadmId] = useState('');
+  const [year, setYear] = useState('2025');
+  const [climateResult, setClimateResult] = useState(null);
+  const [climateError, setClimateError] = useState('');
+  const [loadingClimate, setLoadingClimate] = useState(false);
+
+  async function searchAdmin() {
+    setClimateError(''); setAdminResults(null); setLoadingClimate(true);
+    try {
+      const response = await fetch(API + '/api/v1/climate-trace/admins?name=' + encodeURIComponent(adminName) + '&level=1');
+      if (!response.ok) throw new Error((await response.json()).detail || 'Falha na busca territorial');
+      setAdminResults(await response.json());
+    } catch (e) { setClimateError(e.message); }
+    finally { setLoadingClimate(false); }
+  }
+
+  async function loadEmissions() {
+    setClimateError(''); setClimateResult(null); setLoadingClimate(true);
+    try {
+      const response = await fetch(API + '/api/v1/climate-trace/emissions?gadm_id=' + encodeURIComponent(gadmId) + '&year=' + year);
+      if (!response.ok) throw new Error((await response.json()).detail || 'Falha ao consultar emissões');
+      setClimateResult(await response.json());
+    } catch (e) { setClimateError(e.message); }
+    finally { setLoadingClimate(false); }
+  }
 
   useEffect(() => {
     let active = true;
@@ -58,6 +85,24 @@ export default function App() {
         <p className="eyebrow">ORIGEM E CONFIABILIDADE</p><h2>Fontes de dados</h2>
         <div className="source-list">{sources.length ? sources.map(s=><div className="source" key={s.id}><span className="source-dot"></span><div><b>{s.name}</b><small>{s.description}</small><small className="source-state">{s.status}</small></div></div>) : ['Climate TRACE','SEEG','SINIR+','IBAMA Dados Abertos'].map(s=><div className="source" key={s}><span className="source-dot muted"></span><div><b>{s}</b><small>Fonte prevista para integração</small></div></div>)}</div>
       </article>
+    </section>
+    <section className="panel climate-query">
+      <p className="eyebrow">INTEGRAÇÃO AO VIVO · CLIMATE TRACE API V7</p>
+      <h2>Consultar emissões territoriais</h2>
+      <p className="footnote">Pesquise uma área administrativa na base GADM do Climate TRACE. Confira o identificador retornado antes de consultar emissões. O resultado é uma estimativa modelada da fonte, não um inventário municipal oficial.</p>
+      <div className="query-controls">
+        <label>Nome da área<input value={adminName} onChange={e=>setAdminName(e.target.value)} placeholder="Ex.: São Paulo" /></label>
+        <button onClick={searchAdmin} disabled={loadingClimate}>Buscar área GADM</button>
+      </div>
+      {adminResults && <pre className="json-result">{JSON.stringify(adminResults.results, null, 2)}</pre>}
+      <div className="query-controls second">
+        <label>Identificador GADM<input value={gadmId} onChange={e=>setGadmId(e.target.value)} placeholder="Cole o ID retornado na busca" /></label>
+        <label>Ano<select value={year} onChange={e=>setYear(e.target.value)}>{Array.from({length: new Date().getFullYear()-2020},(_,i)=>String(2021+i)).reverse().map(y=><option key={y}>{y}</option>)}</select></label>
+        <button onClick={loadEmissions} disabled={loadingClimate || !gadmId.trim()}>Consultar emissões</button>
+      </div>
+      {loadingClimate && <p className="query-message">Consultando Climate TRACE…</p>}
+      {climateError && <p className="query-error">{climateError}</p>}
+      {climateResult && <><div className="result-meta">Fonte: {climateResult.source} · Ano: {climateResult.year} · Gás: {climateResult.gas} · Tipo: estimativa modelada</div><pre className="json-result">{JSON.stringify(climateResult.data, null, 2)}</pre><a className="source-link" href={climateResult.source_url} target="_blank" rel="noreferrer">Abrir consulta original no Climate TRACE ↗</a></>}
     </section>
     <section className="panel opportunities">
       <div><p className="eyebrow">PRÓXIMA CAMADA</p><h2>Inteligência de oportunidades circulares</h2><p>O cruzamento entre geração, capacidade de processamento, demanda industrial e distância logística será habilitado à medida que as bases forem integradas e validadas.</p></div>
