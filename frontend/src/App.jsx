@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const materials = ['Todos os materiais', 'Vidro', 'PET', 'Plásticos', 'Alumínio', 'Papel e papelão', 'Eletroeletrônicos'];
 const territories = ['Estado de São Paulo', 'São Paulo (município)', 'Osasco', 'Campinas', 'Santos'];
+const ibgeCodes = {'São Paulo (município)':'3550308','Osasco':'3534401','Campinas':'3509502','Santos':'3548500'};
+const territoryCenters = {'São Paulo (município)':[-23.55,-46.63],'Osasco':[-23.53,-46.79],'Campinas':[-22.91,-47.06],'Santos':[-23.96,-46.33]};
 
 function Status({ok}) { return <span className={`status ${ok ? 'online' : 'offline'}`}>{ok ? 'API conectada' : 'API indisponível'}</span>; }
 function Metric({label, value, unit, note}) {
@@ -22,6 +26,8 @@ export default function App() {
   const [climateResult, setClimateResult] = useState(null);
   const [climateError, setClimateError] = useState('');
   const [loadingClimate, setLoadingClimate] = useState(false);
+  const [geometry, setGeometry] = useState(null);
+  const [mapError, setMapError] = useState('');
 
   async function searchAdmin() {
     setClimateError(''); setAdminResults(null); setLoadingClimate(true);
@@ -78,7 +84,13 @@ export default function App() {
     <section className="content-grid">
       <article className="panel territory-panel">
         <div className="panel-heading"><div><p className="eyebrow">RECORTE GEOGRÁFICO</p><h2>Painel territorial</h2></div><span className="pill">Brasil · SP</span></div>
-        <div className="map-placeholder"><div className="map-lines"></div><div className="map-label"><span className="pin"></span><b>{territory}</b><small>Camada geográfica será carregada com dados IBGE</small></div></div>
+        <div className="real-map">
+          <MapContainer key={territory} center={territoryCenters[territory] || [-23.55,-46.63]} zoom={territory === 'São Paulo (município)' ? 9 : 10} scrollWheelZoom={false} style={{height:'300px',width:'100%'}}>
+            <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            {geometry && <GeoJSON data={geometry} style={{color:'#16895b',weight:2,fillColor:'#39ae7b',fillOpacity:0.16}} />}
+          </MapContainer>
+        </div>
+        <p className="footnote">{mapError || (geometry ? 'Limite municipal consultado na API de Malhas Territoriais do IBGE.' : 'Carregando geometria municipal do IBGE…')}</p>
         <p className="footnote">Visualização territorial inicial. Limites municipais e indicadores só serão exibidos após validação da malha geográfica e dos códigos IBGE.</p>
       </article>
       <article className="panel">
