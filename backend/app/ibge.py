@@ -35,7 +35,6 @@ async def municipality_geometry(ibge_code: str):
     if not ibge_code.isdigit() or len(ibge_code) != 7:
         raise HTTPException(status_code=400, detail="Provide a seven-digit IBGE municipality code.")
     url = f"https://servicodados.ibge.gov.br/api/v3/malhas/municipios/{ibge_code}"
-    params = {"formato": "application/vnd.geo+json", "qualidade": "intermediaria", " nivel": "1"}
     params = {"formato": "application/vnd.geo+json", "qualidade": "intermediaria"}
     async with httpx.AsyncClient(timeout=40.0) as client:
         try:
