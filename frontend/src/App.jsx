@@ -14,7 +14,7 @@ function Metric({label, value, unit, note}) {
 }
 
 export default function App() {
-  const [territory, setTerritory] = useState(territories[0]);
+  const [territory, setTerritory] = useState('São Paulo (município)');
   const [material, setMaterial] = useState(materials[0]);
   const [data, setData] = useState(null);
   const [apiOk, setApiOk] = useState(false);
