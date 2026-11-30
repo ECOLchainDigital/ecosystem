@@ -2,10 +2,9 @@ from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic_settings import BaseSettings
 from typing import Optional
+from .climate_trace import router as climate_trace_router
 
 class Settings(BaseSettings):
-    climate_trace_base_url: str = "https://api.climatetrace.org"
-    climate_trace_api_key: Optional[str] = None
     cors_origins: str = "http://localhost:5173"
 
     class Config:
@@ -21,9 +20,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(climate_trace_router)
 
 SOURCE_CATALOG = [
-    {"id": "climate-trace", "name": "Climate TRACE", "description": "Estimativas de emissões por fonte, setor e território.", "status": "Configurável; integração de dados em andamento"},
+    {"id": "climate-trace", "name": "Climate TRACE", "description": "Estimativas modeladas de emissões por fonte, setor e território.", "status": "Conector API v7 disponível; dados dependem de consulta e validação"},
     {"id": "seeg", "name": "SEEG", "description": "Estimativas brasileiras de emissões e remoções de GEE.", "status": "Conector planejado"},
     {"id": "sinir", "name": "SINIR+", "description": "Painéis e informações públicas sobre resíduos sólidos.", "status": "Conector planejado"},
     {"id": "ibama", "name": "IBAMA Dados Abertos", "description": "Conjuntos públicos relacionados a resíduos e atividades cadastradas.", "status": "Conector planejado"},
@@ -48,17 +48,16 @@ async def dashboard(
     territory: str = Query("Estado de São Paulo"),
     material: str = Query("Todos os materiais"),
 ):
-    # No fabricated metrics: values remain null until source datasets are ingested and validated.
     return {
         "territory": territory,
         "material": material,
         "metrics": {
             "emissions_value": None,
             "emissions_unit": "tCO2e",
-            "emissions_note": "Aguardando importação e validação da fonte",
+            "emissions_note": "Aguardando consulta territorial com identificador GADM validado",
             "waste_value": None,
             "waste_unit": "toneladas",
-            "waste_note": "Aguardando integração de dados",
+            "waste_note": "Aguardando integração de dados de resíduos",
             "organizations_value": None,
             "organizations_note": "Sem registros carregados",
             "impact_value": None,
@@ -69,3 +68,4 @@ async def dashboard(
         "data_status": "no_data_loaded",
         "disclaimer": "Indicadores só serão exibidos após ingestão, validação e registro de proveniência.",
     }
+}
