@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, GeoJSON, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -32,7 +32,7 @@ export default function App() {
   async function searchAdmin() {
     setClimateError(''); setAdminResults(null); setLoadingClimate(true);
     try {
-      const response = await fetch(API + '/api/v1/climate-trace/admins?name=' + encodeURIComponent(adminName) + '&level=1');
+      const response = await fetch(API + '/api/v1/climate-trace/admins?name=' + encodeURIComponent(adminName) + '&level=2');
       if (!response.ok) throw new Error((await response.json()).detail || 'Falha na busca territorial');
       setAdminResults(await response.json());
     } catch (e) { setClimateError(e.message); }
@@ -48,6 +48,23 @@ export default function App() {
     } catch (e) { setClimateError(e.message); }
     finally { setLoadingClimate(false); }
   }
+
+  useEffect(() => {
+    const code = ibgeCodes[territory];
+    if (!code) {
+      setGeometry(null);
+      setMapError('Selecione um município para carregar a malha oficial do IBGE.');
+      return;
+    }
+    let active = true;
+    setGeometry(null);
+    setMapError('');
+    fetch(API + '/api/v1/ibge/municipalities/' + code + '/geometry')
+      .then(r => { if (!r.ok) throw new Error('Não foi possível obter a geometria municipal do IBGE.'); return r.json(); })
+      .then(json => { if (active) setGeometry(json.geojson); })
+      .catch(e => { if (active) setMapError(e.message); });
+    return () => { active = false; };
+  }, [territory]);
 
   useEffect(() => {
     let active = true;
