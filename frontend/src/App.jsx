@@ -28,6 +28,24 @@ export default function App() {
   const [loadingClimate, setLoadingClimate] = useState(false);
   const [geometry, setGeometry] = useState(null);
   const [mapError, setMapError] = useState('');
+  const [seegFile, setSeegFile] = useState(null);
+  const [seegResult, setSeegResult] = useState(null);
+  const [seegError, setSeegError] = useState('');
+  const [seegLoading, setSeegLoading] = useState(false);
+
+  async function validateSeegFile() {
+    if (!seegFile) return;
+    setSeegLoading(true); setSeegError(''); setSeegResult(null);
+    const form = new FormData();
+    form.append('file', seegFile);
+    try {
+      const response = await fetch(API + '/api/v1/seeg/validate-csv', {method:'POST', body:form});
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.detail?.message || JSON.stringify(json.detail) || 'Falha na validação');
+      setSeegResult(json);
+    } catch (e) { setSeegError(e.message); }
+    finally { setSeegLoading(false); }
+  }
 
   async function searchAdmin() {
     setClimateError(''); setAdminResults(null); setLoadingClimate(true);
@@ -132,6 +150,17 @@ export default function App() {
       {loadingClimate && <p className="query-message">Consultando Climate TRACE…</p>}
       {climateError && <p className="query-error">{climateError}</p>}
       {climateResult && <><div className="result-meta">Fonte: {climateResult.source} · Ano: {climateResult.year} · Gás: {climateResult.gas} · Tipo: estimativa modelada</div><pre className="json-result">{JSON.stringify(climateResult.data, null, 2)}</pre><a className="source-link" href={climateResult.source_url} target="_blank" rel="noreferrer">Abrir consulta original no Climate TRACE ↗</a></>}
+    </section>
+    <section className="panel seeg-import">
+      <p className="eyebrow">DADOS BRASILEIROS · IMPORTAÇÃO ASSISTIDA</p>
+      <h2>Validar arquivo de emissões SEEG</h2>
+      <p className="footnote">Envie um CSV baixado da fonte SEEG. A primeira versão valida um formato normalizado com as colunas: ibge_code, year, sector, gas, value e unit. A validação não grava os dados no banco.</p>
+      <div className="query-controls">
+        <label>Arquivo CSV<input type="file" accept=".csv,text/csv" onChange={e=>{setSeegFile(e.target.files?.[0] || null);setSeegResult(null);setSeegError('');}} /></label>
+        <button onClick={validateSeegFile} disabled={!seegFile || seegLoading}>{seegLoading ? 'Validando…' : 'Validar arquivo'}</button>
+      </div>
+      {seegError && <p className="query-error">{seegError}</p>}
+      {seegResult && <div className="seeg-summary"><b>Validação concluída — {seegResult.status}</b><p>{seegResult.rows_valid} linhas válidas · {seegResult.rows_invalid} linhas com erro</p><pre className="json-result">{JSON.stringify({preview:seegResult.preview,errors:seegResult.errors_preview},null,2)}</pre></div>}
     </section>
     <section className="panel opportunities">
       <div><p className="eyebrow">PRÓXIMA CAMADA</p><h2>Inteligência de oportunidades circulares</h2><p>O cruzamento entre geração, capacidade de processamento, demanda industrial e distância logística será habilitado à medida que as bases forem integradas e validadas.</p></div>
